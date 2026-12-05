@@ -1,0 +1,92 @@
+# ==========================================
+# Java / Maven / Gradle (Multi-servicio)
+# ==========================================
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!.mvn/wrapper/maven-wrapper.properties
+.mvn/timing.properties
+.mvn/extensions.json
+
+# Gradle (por si algún servicio o subproyecto lo usa)
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Clases compiladas, logs y paquetes sueltos
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+*.log
+hs_err_pid*
+replay_pid*
+
+# ==========================================
+# Entornos, secretos y configuraciones locales
+# ==========================================
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+*.truststore
+secrets/
+**/secrets/
+
+# Overrides locales de Spring / Docker Compose
+application-local.yml
+application-local.yaml
+application-local.properties
+application-dev.local.*
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# ==========================================
+# Docker, datos locales y observabilidad
+# ==========================================
+# Evita subir volúmenes locales de PostgreSQL, RabbitMQ/Kafka o Prometheus/Grafana
+data/
+pgdata/
+postgres-data/
+rabbitmq-data/
+kafka-data/
+grafana-data/
+prometheus-data/
+*.sql.gz
+*.dump
+*.bak
+
+# ==========================================
+# IDEs y editores
+# ==========================================
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.project
+.classpath
+.settings/
+*.swp
+*.swo
+*~
+
+# ==========================================
+# Sistema operativo (Linux / Windows / macOS)
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
