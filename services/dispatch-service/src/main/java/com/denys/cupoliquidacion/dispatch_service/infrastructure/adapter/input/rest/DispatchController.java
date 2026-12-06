@@ -53,7 +53,7 @@ public class DispatchController {
     record ItemRequest(@NotNull UUID productId, @NotNull @Positive BigDecimal quantity) {}
     record CreateRequest(@NotNull UUID accountId, @NotNull LocalDate dispatchDate,
                          @NotEmpty List<@Valid ItemRequest> items) {}
-    record ItemResponse(UUID productId, String productCode, String productName,
+    record ItemResponse(UUID id, UUID productId, String productCode, String productName,
                         BigDecimal quantity, BigDecimal unitPrice, BigDecimal subtotal) {}
     record DispatchResponse(UUID id, String code, UUID accountId, LocalDate dispatchDate,
                             String status, BigDecimal totalAmount, List<ItemResponse> items) {}
@@ -70,6 +70,7 @@ public class DispatchController {
             d.total(),
             d.items().stream()
                 .map(i -> new ItemResponse(
+                    i.id(),
                     i.productId(),
                     i.productCode(),
                     i.productName(),
