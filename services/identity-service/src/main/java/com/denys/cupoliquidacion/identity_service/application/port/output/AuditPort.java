@@ -5,4 +5,5 @@ import java.util.UUID;
 public interface AuditPort {
     void recordLogin(String correlationId, UUID actorId, String username,
                      String roles, boolean success);
+    void recordUserCreated(String correlationId, UUID actorId, UUID newUserId);
 }

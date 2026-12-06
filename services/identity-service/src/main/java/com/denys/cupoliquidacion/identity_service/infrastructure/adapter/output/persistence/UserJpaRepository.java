@@ -19,4 +19,14 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
         SELECT :userId, id, :userId FROM roles WHERE name = :role
         """, nativeQuery = true)
     void assignRole(@Param("userId") UUID userId, @Param("role") String role);
+
+    boolean existsByUsernameOrEmail(String username, String email);
+
+    @Modifying
+    @Query(value = """
+        INSERT INTO user_roles (user_id, role_id, assigned_by)
+        SELECT :userId, id, :assignedBy FROM roles WHERE name = :role
+        """, nativeQuery = true)
+    void assignRoleBy(@Param("userId") UUID userId, @Param("role") String role,
+                      @Param("assignedBy") UUID assignedBy);
 }
