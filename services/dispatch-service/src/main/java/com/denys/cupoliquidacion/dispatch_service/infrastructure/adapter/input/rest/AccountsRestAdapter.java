@@ -1,0 +1,49 @@
+package com.denys.cupoliquidacion.dispatch_service.infrastructure.adapter.input.rest;
+
+import com.denys.cupoliquidacion.dispatch_service.application.port.output.AccountsPort;
+import com.denys.cupoliquidacion.dispatch_service.domain.exception.AccountsUnavailableException;
+import com.denys.cupoliquidacion.dispatch_service.domain.exception.CreditRejectedException;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@Component
+public class AccountsRestAdapter implements AccountsPort {
+    private final RestClient client;
+
+    public AccountsRestAdapter(@Value("${services.accounts-url}") String url) {
+        var factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(2000);
+        factory.setReadTimeout(5000);
+        this.client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+    }
+
+    record Body(BigDecimal amount, UUID dispatchId) {}
+    record Result(UUID movementId) {}
+
+    @Override
+    public UUID charge(UUID accountId, BigDecimal amount, UUID dispatchId, String key) {
+        var auth = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
+        try {
+            return client.post().uri("/api/accounts/{id}/charges", accountId)
+                .header("Authorization", "Bearer " + auth.getToken().getTokenValue())
+                .header("Idempotency-Key", key)
+                .header("X-Correlation-ID", MDC.get("correlationId"))
+                .body(new Body(amount, dispatchId))
+                .retrieve().body(Result.class).movementId();
+        } catch (HttpClientErrorException.Conflict e) {
+            throw new CreditRejectedException();
+        } catch (RestClientException e) {
+            throw new AccountsUnavailableException();
+        }
+    }
+}

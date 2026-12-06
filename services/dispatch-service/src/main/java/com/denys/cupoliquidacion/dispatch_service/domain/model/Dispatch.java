@@ -19,4 +19,9 @@ public record Dispatch(UUID id, String code, UUID accountId, UUID responsibleUse
         return items.stream().map(DispatchItem::subtotal)
             .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
+
+    public Dispatch confirmed(UUID movementId) {
+        return new Dispatch(id, code, accountId, responsibleUserId, dispatchDate,
+            DispatchStatus.CONFIRMADO, items, movementId, OffsetDateTime.now());
+    }
 }

@@ -1,7 +1,17 @@
 package com.denys.cupoliquidacion.dispatch_service.application.port.output;
 
+import com.denys.cupoliquidacion.dispatch_service.domain.enums.DispatchStatus;
 import com.denys.cupoliquidacion.dispatch_service.domain.model.Dispatch;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface DispatchRepositoryPort {
     void create(Dispatch d);
+    Optional<Dispatch> findById(UUID id);
+    Optional<Dispatch> findByIdForUpdate(UUID id);
+    void markConfirmed(UUID id, UUID movementId);
+    List<Dispatch> list(UUID accountId, DispatchStatus status, int page, int size);
+    long count(UUID accountId, DispatchStatus status);
 }
