@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -93,4 +94,38 @@ public class DispatchPersistenceAdapter implements DispatchRepositoryPort {
             """).params(accountId, accountId, status == null ? null : status.name(),
             status == null ? null : status.name()).query(Long.class).single();
     }
+
+    @Override
+    public void markConfirmRequested(UUID id) {
+        jdbc.sql("""
+            UPDATE dispatches
+            SET confirm_requested_at = COALESCE(confirm_requested_at, now())
+            WHERE id = ?
+            """).param(id).update();
+    }
+
+    @Override
+    public void clearConfirmRequested(UUID id) {
+        jdbc.sql("""
+            UPDATE dispatches
+            SET confirm_requested_at = NULL
+            WHERE id = ?
+            """).param(id).update();
+    }
+
+    @Override
+    public List<UUID> findStuck(Duration olderThan) {
+        OffsetDateTime cutoff = OffsetDateTime.now().minus(olderThan);
+        return jdbc.sql("""
+            SELECT id
+            FROM dispatches
+            WHERE status = 'PENDIENTE'
+              AND confirm_requested_at IS NOT NULL
+              AND confirm_requested_at < ?
+            ORDER BY confirm_requested_at
+            LIMIT 50
+            """).param(cutoff).query(UUID.class).list();
+    }
+
+
 }

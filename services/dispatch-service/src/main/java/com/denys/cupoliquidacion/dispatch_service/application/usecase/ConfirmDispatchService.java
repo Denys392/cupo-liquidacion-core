@@ -18,26 +18,26 @@ public class ConfirmDispatchService implements ConfirmDispatchUseCase {
     private final DispatchRepositoryPort dispatches;
     private final AccountsPort accounts;
     private final AuditPort audit;
+    private final ConfirmIntentService intents;
 
-    public ConfirmDispatchService(DispatchRepositoryPort d, AccountsPort a, AuditPort au) {
-        this.dispatches = d; this.accounts = a; this.audit = au;
+    public ConfirmDispatchService(DispatchRepositoryPort d, AccountsPort a,
+                                  AuditPort au, ConfirmIntentService intents) {
+        this.dispatches = d; this.accounts = a; this.audit = au; this.intents = intents;
     }
 
     @Override
-    @Transactional(noRollbackFor = CreditRejectedException.class)
     public Dispatch confirm(UUID id, UUID actorId, String correlationId) {
-        Dispatch d = dispatches.findByIdForUpdate(id).orElseThrow(DispatchNotFoundException::new);
-        if (d.status() == DispatchStatus.CONFIRMADO) return d;   // RN-017
+        Dispatch d = dispatches.findById(id).orElseThrow(DispatchNotFoundException::new);
+        if (d.status() == DispatchStatus.CONFIRMADO) return d;
+
+        intents.markConfirmRequested(id);             // transacción corta
 
         try {
             UUID movementId = accounts.charge(d.accountId(), d.total(), d.id(),
-                "dispatch-" + d.id());
-            dispatches.markConfirmed(d.id(), movementId);
-            audit.record(correlationId, actorId, "CONFIRM_DISPATCH", d.id(), "SUCCESS", null);
-            return d.confirmed(movementId);
+                "dispatch-" + d.id());            // sin bloqueos abiertos
+            return intents.complete(id, movementId, actorId, correlationId);
         } catch (CreditRejectedException e) {
-            audit.record(correlationId, actorId, "CONFIRM_DISPATCH", d.id(),
-                "REJECTED", "Cupo insuficiente");
+            intents.reject(id, actorId, correlationId);
             throw e;
         }
     }
