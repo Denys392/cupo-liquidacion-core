@@ -8,6 +8,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,5 +35,9 @@ public class AccountService {
 
     public Optional<CustomerAccount> find(UUID id) {
         return accounts.findById(id);
+    }
+
+    public List<AccountRepositoryPort.LedgerEntryView> ledger(UUID id, int page, int size) {
+        return accounts.ledger(id, page, size);
     }
 }

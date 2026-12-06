@@ -5,6 +5,8 @@ import com.denys.cupoliquidacion.accounts_service.domain.model.CustomerAccount;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,5 +40,23 @@ public class AccountPersistenceAdapter implements AccountRepositoryPort {
                 rs.getBigDecimal("credit_limit"), rs.getBigDecimal("outstanding_debt"),
                 rs.getString("status")))
             .optional();
+    }
+
+    @Override
+    public List<LedgerEntryView> ledger(UUID accountId, int page, int size) {
+        return jdbc.sql("""
+            SELECT id, movement_type, direction, amount, source_service,
+                   source_entity_type, source_entity_id, occurred_at
+            FROM ledger_entries WHERE account_id = ?
+            ORDER BY occurred_at DESC LIMIT ? OFFSET ?
+            """)
+            .params(accountId, size, page * size)
+            .query((rs, n) -> new LedgerEntryView(rs.getObject("id", UUID.class),
+                rs.getString("movement_type"), rs.getString("direction"),
+                rs.getBigDecimal("amount"), rs.getString("source_service"),
+                rs.getString("source_entity_type"),
+                rs.getObject("source_entity_id", UUID.class),
+                rs.getObject("occurred_at", OffsetDateTime.class)))
+            .list();
     }
 }
