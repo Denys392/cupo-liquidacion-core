@@ -43,8 +43,8 @@ public class ChargeService {
         }
 
         UUID id = UUID.randomUUID();
-        ledger.addCharge(new LedgerPort.Entry(id, accountId, amount, sourceId), key);
-        audit.charge(correlationId, actorId, accountId, true);
+        ledger.addMovement(new LedgerPort.Entry(id, accountId, amount, sourceId), key, "DISPATCH_CHARGE", "DEBIT", "dispatch-service", "Dispatch");
+        audit.movement(correlationId, actorId, accountId, "REGISTER_CHARGE", null, true);
         return id;
     }
 }

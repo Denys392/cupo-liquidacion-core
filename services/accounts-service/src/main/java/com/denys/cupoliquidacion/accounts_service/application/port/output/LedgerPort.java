@@ -9,5 +9,7 @@ public interface LedgerPort {
 
     Optional<BigDecimal> lockAvailableCredit(UUID accountId);
     Optional<Entry> findByKey(String key);
-    void addCharge(Entry entry, String key);
+    Optional<BigDecimal> lockDebt(UUID accountId);
+    void addMovement(Entry entry, String key, String type, String direction,
+                     String sourceService, String sourceType);
 }

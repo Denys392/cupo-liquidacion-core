@@ -32,16 +32,24 @@ public class LedgerPersistenceAdapter implements LedgerPort {
             .optional();
     }
 
-    public void addCharge(Entry e, String key) {
+    public Optional<BigDecimal> lockDebt(UUID accountId) {
+        return jdbc.sql("SELECT outstanding_debt FROM customer_accounts WHERE id = ? FOR UPDATE")
+            .param(accountId).query(BigDecimal.class).optional();
+    }
+
+    public void addMovement(Entry e, String key, String type, String direction,
+                            String sourceService, String sourceType) {
         jdbc.sql("""
-                INSERT INTO ledger_entries (id, account_id, movement_type, direction, amount,
-                    source_service, source_entity_type, source_entity_id, idempotency_key)
-                VALUES (?, ?, 'DISPATCH_CHARGE', 'DEBIT', ?, 'dispatch-service', 'Dispatch', ?, ?)
-                """).params(e.id(), e.accountId(), e.amount(), e.sourceId(), key).update();
+            INSERT INTO ledger_entries (id, account_id, movement_type, direction, amount,
+                source_service, source_entity_type, source_entity_id, idempotency_key)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """).params(e.id(), e.accountId(), type, direction, e.amount(),
+            sourceService, sourceType, e.sourceId(), key).update();
+        BigDecimal delta = direction.equals("DEBIT") ? e.amount() : e.amount().negate();
         jdbc.sql("""
-                UPDATE customer_accounts
-                SET outstanding_debt = outstanding_debt + ?, version = version + 1
-                WHERE id = ?
-                """).params(e.amount(), e.accountId()).update();
+            UPDATE customer_accounts
+            SET outstanding_debt = outstanding_debt + ?, version = version + 1
+            WHERE id = ?
+            """).params(delta, e.accountId()).update();
     }
 }

@@ -34,4 +34,17 @@ public class AuditPersistenceAdapter implements AuditPort {
                 success ? null : "Cupo insuficiente", success ? "SUCCESS" : "REJECTED")
             .update();
     }
+
+    public void movement(String correlationId, UUID actorId, UUID accountId,
+                         String action, String reason, boolean success) {
+        jdbc.sql("""
+            INSERT INTO audit_records (audit_id, correlation_id, actor_id, actor_type,
+                service_name, action, entity_type, entity_id, reason, result, source)
+            VALUES (?, ?, ?, 'USER', 'accounts-service', ?,
+                'CustomerAccount', ?, ?, ?, 'REST')
+            """)
+            .params(UUID.randomUUID(), correlationId, actorId, action, accountId,
+                reason, success ? "SUCCESS" : "REJECTED")
+            .update();
+    }
 }
