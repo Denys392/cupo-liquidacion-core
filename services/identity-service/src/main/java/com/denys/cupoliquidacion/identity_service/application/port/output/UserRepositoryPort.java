@@ -9,4 +9,5 @@ public interface UserRepositoryPort {
     Optional<User> findByUsername(String username);
     boolean exists(String username, String email);
     void create(User user, UUID assignedBy);
+    Optional<User> findById(UUID id);
 }

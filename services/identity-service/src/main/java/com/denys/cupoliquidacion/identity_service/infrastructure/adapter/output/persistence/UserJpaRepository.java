@@ -29,4 +29,8 @@ public interface UserJpaRepository extends JpaRepository<UserEntity, UUID> {
         """, nativeQuery = true)
     void assignRoleBy(@Param("userId") UUID userId, @Param("role") String role,
                       @Param("assignedBy") UUID assignedBy);
+
+    @Override
+    @EntityGraph(attributePaths = "roles")
+    Optional<UserEntity> findById(UUID id);
 }

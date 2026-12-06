@@ -31,4 +31,9 @@ public class UserPersistenceAdapter implements UserRepositoryPort {
             user.email(), user.passwordHash()));
         user.roles().forEach(r -> repository.assignRoleBy(user.id(), r.name(), assignedBy));
     }
+
+    @Override
+    public Optional<User> findById(UUID id) {
+        return repository.findById(id).map(UserEntity::toDomain);
+    }
 }

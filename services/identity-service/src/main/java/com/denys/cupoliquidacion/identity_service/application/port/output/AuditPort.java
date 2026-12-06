@@ -7,4 +7,5 @@ public interface AuditPort {
                      String roles, boolean success);
     void recordUserCreated(String correlationId, UUID actorId, UUID newUserId);
     void recordRejected(String correlationId, UUID actorId, String action, String reason);
+    void recordSession(String correlationId, UUID actorId, String action, String result);
 }
