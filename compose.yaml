@@ -1,0 +1,14 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: identity-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/identity_db
+    username: identity
+    password: ${IDENTITY_DB_PASSWORD:identity_local}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
