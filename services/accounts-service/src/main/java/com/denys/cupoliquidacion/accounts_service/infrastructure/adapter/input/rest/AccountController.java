@@ -1,4 +1,4 @@
-package com.denys.cupoliquidacion.accounts_service.application.port.input;
+package com.denys.cupoliquidacion.accounts_service.infrastructure.adapter.input.rest;
 
 import com.denys.cupoliquidacion.accounts_service.application.port.output.AccountRepositoryPort;
 import com.denys.cupoliquidacion.accounts_service.application.usecase.AccountService;

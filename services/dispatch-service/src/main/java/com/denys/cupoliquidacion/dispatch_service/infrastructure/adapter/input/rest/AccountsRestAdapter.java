@@ -1,13 +1,11 @@
 package com.denys.cupoliquidacion.dispatch_service.infrastructure.adapter.input.rest;
-
 import com.denys.cupoliquidacion.dispatch_service.application.port.output.AccountsPort;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.AccountsUnavailableException;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.CreditRejectedException;
+import com.denys.cupoliquidacion.dispatch_service.infrastructure.security.ServiceTokenProvider;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
@@ -19,12 +17,15 @@ import java.util.UUID;
 @Component
 public class AccountsRestAdapter implements AccountsPort {
     private final RestClient client;
+    private final ServiceTokenProvider serviceTokenProvider;
 
-    public AccountsRestAdapter(@Value("${services.accounts-url}") String url) {
+    public AccountsRestAdapter(@Value("${services.accounts-url}") String url,
+                               ServiceTokenProvider serviceTokenProvider) {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);
         factory.setReadTimeout(5000);
         this.client = RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        this.serviceTokenProvider = serviceTokenProvider;
     }
 
     record Body(BigDecimal amount, UUID dispatchId) {}
@@ -32,10 +33,9 @@ public class AccountsRestAdapter implements AccountsPort {
 
     @Override
     public UUID charge(UUID accountId, BigDecimal amount, UUID dispatchId, String key) {
-        var auth = (JwtAuthenticationToken) SecurityContextHolder.getContext().getAuthentication();
         try {
             return client.post().uri("/api/accounts/{id}/charges", accountId)
-                .header("Authorization", "Bearer " + auth.getToken().getTokenValue())
+                .header("Authorization", "Bearer " + serviceTokenProvider.token())
                 .header("Idempotency-Key", key)
                 .header("X-Correlation-ID", MDC.get("correlationId"))
                 .body(new Body(amount, dispatchId))

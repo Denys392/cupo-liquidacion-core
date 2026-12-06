@@ -31,13 +31,12 @@ public class ChargeController {
     record ChargeResponse(UUID movementId) {}
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
+    @PreAuthorize("hasRole('SERVICE')")
     ChargeResponse charge(@PathVariable UUID accountId,
                           @RequestHeader("Idempotency-Key") String key,
-                          @Valid @RequestBody ChargeRequest r,
-                          @AuthenticationPrincipal Jwt jwt) {
+                          @Valid @RequestBody ChargeRequest r) {
         return new ChargeResponse(service.charge(accountId, r.amount(), r.dispatchId(), key,
-            UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
+            null, MDC.get("correlationId")));
     }
 
     @ExceptionHandler(AccountNotFoundException.class)

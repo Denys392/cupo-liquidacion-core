@@ -4,5 +4,6 @@ public enum Role {
     ADMIN,
     SUPERVISOR,
     OPERADOR,
-    LECTURA
+    LECTURA,
+    SERVICE
 }

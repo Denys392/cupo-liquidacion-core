@@ -1,4 +1,4 @@
-package com.denys.cupoliquidacion.accounts_service.application.port.input;
+package com.denys.cupoliquidacion.accounts_service.infrastructure.adapter.input.rest;
 
 import com.denys.cupoliquidacion.accounts_service.application.usecase.CreditService;
 import com.denys.cupoliquidacion.accounts_service.domain.exception.ExcessiveCreditException;
@@ -9,8 +9,6 @@ import jakarta.validation.constraints.Positive;
 import org.slf4j.MDC;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -29,25 +27,23 @@ public class CreditController {
     record MovementResponse(UUID movementId) {}
 
     @PostMapping("/payments")
-    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
+    @PreAuthorize("hasRole('SERVICE')")
     MovementResponse payment(@PathVariable UUID accountId,
                              @RequestHeader("Idempotency-Key") String key,
-                             @Valid @RequestBody CreditRequest r,
-                             @AuthenticationPrincipal Jwt jwt) {
+                             @Valid @RequestBody CreditRequest r) {
         return new MovementResponse(service.credit(accountId, r.amount(), r.sourceId(), key,
             "PAYMENT", "payments-service", "Payment", "REGISTER_PAYMENT",
-            UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
+            null, MDC.get("correlationId")));
     }
 
     @PostMapping("/adjustments")
-    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    @PreAuthorize("hasRole('SERVICE')")
     MovementResponse adjustment(@PathVariable UUID accountId,
                                 @RequestHeader("Idempotency-Key") String key,
-                                @Valid @RequestBody CreditRequest r,
-                                @AuthenticationPrincipal Jwt jwt) {
+                                @Valid @RequestBody CreditRequest r) {
         return new MovementResponse(service.credit(accountId, r.amount(), r.sourceId(), key,
             "ADJUSTMENT_CREDIT", "adjustments-service", "Adjustment", "REGISTER_ADJUSTMENT",
-            UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
+            null, MDC.get("correlationId")));
     }
 
     @ExceptionHandler(ExcessiveCreditException.class)
