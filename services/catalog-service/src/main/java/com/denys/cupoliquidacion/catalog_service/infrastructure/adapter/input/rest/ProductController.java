@@ -1,5 +1,9 @@
 package com.denys.cupoliquidacion.catalog_service.infrastructure.adapter.input.rest;
 
+import com.denys.cupoliquidacion.catalog_service.application.port.input.CreateProductUseCase;
+import com.denys.cupoliquidacion.catalog_service.application.port.input.GetProductUseCase;
+import com.denys.cupoliquidacion.catalog_service.application.port.input.ListProductsUseCase;
+import com.denys.cupoliquidacion.catalog_service.application.port.input.UpdateProductUseCase;
 import com.denys.cupoliquidacion.catalog_service.application.usecase.*;
 import com.denys.cupoliquidacion.catalog_service.domain.exception.DuplicateProductException;
 import com.denys.cupoliquidacion.catalog_service.domain.model.Product;
@@ -22,16 +26,20 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {
-    private final UpdateProductService updateProductService;
-    private final CreateProductService createProductService;
-    private final GetProductService getProductService;
-    private final ListProductsService listProductsService;
+    private final UpdateProductUseCase updateProductUseCase;
+    private final CreateProductUseCase createProductUseCase;
+    private final GetProductUseCase getProductUseCase;
+    private final ListProductsUseCase listProductsUseCase;
 
-    public ProductController(UpdateProductService updateProductService, CreateProductService createProductService, GetProductService getProductService, ListProductsService listProductsService) {
-        this.updateProductService = updateProductService;
-        this.createProductService = createProductService;
-        this.getProductService = getProductService;
-        this.listProductsService = listProductsService;
+    record Meta(int page, int size, long totalElements, int totalPages, String correlationId) {}
+    record PageResponse<T>(boolean success, List<T> data, Meta meta) {}
+
+
+    public ProductController(UpdateProductUseCase updateProductUseCase, CreateProductUseCase createProductUseCase, GetProductUseCase getProductUseCase, ListProductsUseCase listProductsUseCase) {
+        this.updateProductUseCase = updateProductUseCase;
+        this.createProductUseCase = createProductUseCase;
+        this.getProductUseCase = getProductUseCase;
+        this.listProductsUseCase = listProductsUseCase;
     }
 
     record CreateProductRequest(@NotBlank @Size(max = 60) String code,
@@ -45,27 +53,31 @@ public class ProductController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
     Product create(@Valid @RequestBody CreateProductRequest r, @AuthenticationPrincipal Jwt jwt) {
-        return createProductService.create(r.code(), r.name(), r.unitPrice(),
+        return createProductUseCase.create(r.code(), r.name(), r.unitPrice(),
             UUID.fromString(jwt.getSubject()), MDC.get("correlationId"));
     }
 
+
     @GetMapping
-    List<Product> list(@RequestParam(required = false) Boolean active,
-                       @RequestParam(defaultValue = "0") @Min(0) int page,
-                       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return listProductsService.list(active, page, size);
+    PageResponse<Product> list(@RequestParam(required = false) Boolean active,
+                               @RequestParam(defaultValue = "0") @Min(0) int page,
+                               @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        var r = listProductsUseCase.list(active, page, size);
+        return new PageResponse<>(true, r.content(),
+            new Meta(r.page(), r.size(), r.totalElements(), r.totalPages(),
+                MDC.get("correlationId")));
     }
 
     @GetMapping("/{id}")
     ResponseEntity<Product> find(@PathVariable UUID id) {
-        return ResponseEntity.of(getProductService.find(id));
+        return ResponseEntity.of(getProductUseCase.find(id));
     }
 
     @PatchMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
     ResponseEntity<Product> update(@PathVariable UUID id, @Valid @RequestBody UpdateProductRequest r,
                                    @AuthenticationPrincipal Jwt jwt) {
-        return ResponseEntity.of(updateProductService.update(id, r.name(), r.unitPrice(), r.active(),
+        return ResponseEntity.of(updateProductUseCase.update(id, r.name(), r.unitPrice(), r.active(),
             UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
     }
 

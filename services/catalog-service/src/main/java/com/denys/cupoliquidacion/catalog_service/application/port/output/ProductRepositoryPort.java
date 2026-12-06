@@ -11,5 +11,6 @@ public interface ProductRepositoryPort {
     void create(Product p);
     Optional<Product> findById(UUID id);
     List<Product> list(Boolean active, int page, int size);
+    long count(Boolean active);
     void update(Product p);
 }

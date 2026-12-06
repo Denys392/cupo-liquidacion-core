@@ -46,6 +46,11 @@ public class ProductPersistenceAdapter implements ProductRepositoryPort {
             .query(ProductPersistenceAdapter::map).list();
     }
 
+    public long count(Boolean active) {
+        return jdbc.sql("SELECT count(*) FROM products WHERE (?::boolean IS NULL OR active = ?::boolean)")
+            .params(active, active).query(Long.class).single();
+    }
+
     public void update(Product p) {
         jdbc.sql("UPDATE products SET name = ?, unit_price = ?, active = ? WHERE id = ?")
             .params(p.name(), p.unitPrice(), p.active(), p.id()).update();
