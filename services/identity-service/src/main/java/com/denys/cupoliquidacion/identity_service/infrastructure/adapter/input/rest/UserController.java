@@ -39,7 +39,7 @@ public class UserController {
             r.role(), UUID.fromString(jwt.getSubject())));
     }
 
-    @ExceptionHandler(DuplicateUserException.class)
+//    @ExceptionHandler(DuplicateUserException.class)
     ResponseEntity<Void> duplicate() {
         return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }

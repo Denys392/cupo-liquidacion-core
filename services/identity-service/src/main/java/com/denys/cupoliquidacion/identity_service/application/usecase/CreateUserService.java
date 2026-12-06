@@ -6,6 +6,7 @@ import com.denys.cupoliquidacion.identity_service.domain.enums.Role;
 import com.denys.cupoliquidacion.identity_service.domain.exception.DuplicateUserException;
 import com.denys.cupoliquidacion.identity_service.domain.model.User;
 import jakarta.transaction.Transactional;
+import org.slf4j.MDC;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +32,7 @@ public class CreateUserService {
         UUID id = UUID.randomUUID();
         users.create(new User(id, username, email, encoder.encode(password),
             true, Set.of(role)), actorId);
-        audit.recordUserCreated(UUID.randomUUID().toString(), actorId, id);
+        audit.recordUserCreated(MDC.get("correlationId"), actorId, id);
         return id;
     }
 }

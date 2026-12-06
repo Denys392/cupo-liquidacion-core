@@ -36,4 +36,15 @@ public class AuditPersistenceAdapter implements AuditPort {
             .params(UUID.randomUUID(), correlationId, actorId, newUserId)
             .update();
     }
+
+    @Override
+    public void recordRejected(String correlationId, UUID actorId, String action, String reason) {
+        jdbc.sql("""
+            INSERT INTO audit_records (audit_id, correlation_id, actor_id, actor_type,
+                service_name, action, reason, result, source)
+            VALUES (?, ?, ?, 'USER', 'identity-service', ?, ?, 'REJECTED', 'REST')
+            """)
+            .params(UUID.randomUUID(), correlationId, actorId, action, reason)
+            .update();
+    }
 }
