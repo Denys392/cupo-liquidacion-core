@@ -1,0 +1,22 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: adjustments-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/adjustments_db
+    username: adjustments
+    password: ${DISPATCH_DB_PASSWORD:adjustments_local}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:clave-solo-para-desarrollo-local-123456}
+
+services:
+  dispatch-url: http://localhost:8084
+  accounts-url: http://localhost:8082
