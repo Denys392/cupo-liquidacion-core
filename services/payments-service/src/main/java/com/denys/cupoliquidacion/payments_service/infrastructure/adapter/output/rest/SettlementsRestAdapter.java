@@ -67,4 +67,21 @@ public class SettlementsRestAdapter implements SettlementsPort {
             throw new SettlementsUnavailableException();
         }
     }
+
+    @Override
+    public void reverse(UUID settlementId, UUID paymentId) {
+        try {
+            client.post().uri("/api/settlements/{id}/payments/{pid}/reversal", settlementId, paymentId)
+                .header("Authorization", "Bearer " + tokens.token())
+                .header("X-Correlation-ID", MDC.get("correlationId"))
+                .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException e) {
+            int s = e.getStatusCode().value();
+            if (s == 404 || s == 409 || s == 422) throw new SettlementRejectedException();
+            throw new SettlementsUnavailableException();
+        } catch (RestClientException e) {
+            throw new SettlementsUnavailableException();
+        }
+    }
+
 }

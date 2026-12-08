@@ -3,6 +3,7 @@ package com.denys.cupoliquidacion.payments_service.infrastructure.adapter.input.
 import com.denys.cupoliquidacion.payments_service.application.port.input.GetPaymentUseCase;
 import com.denys.cupoliquidacion.payments_service.application.port.input.ListPaymentsUseCase;
 import com.denys.cupoliquidacion.payments_service.application.port.input.RegisterPaymentUseCase;
+import com.denys.cupoliquidacion.payments_service.application.port.input.ReversePaymentUseCase;
 import com.denys.cupoliquidacion.payments_service.domain.enums.PaymentMethod;
 import com.denys.cupoliquidacion.payments_service.domain.enums.PaymentStatus;
 import com.denys.cupoliquidacion.payments_service.domain.model.Payment;
@@ -29,10 +30,12 @@ public class PaymentController {
     private final RegisterPaymentUseCase register;
     private final GetPaymentUseCase get;
     private final ListPaymentsUseCase list;
+    private final ReversePaymentUseCase reverse;
 
     public PaymentController(RegisterPaymentUseCase register, GetPaymentUseCase get,
-                             ListPaymentsUseCase list) {
+                             ListPaymentsUseCase list, ReversePaymentUseCase reverse) {
         this.register = register; this.get = get; this.list = list;
+        this.reverse = reverse;
     }
 
     record RegisterRequest(@NotNull UUID settlementId,
@@ -43,6 +46,8 @@ public class PaymentController {
     record PaymentResponse(UUID id, UUID settlementId, UUID accountId, BigDecimal amount,
                            LocalDate paymentDate, String paymentMethod, String reference,
                            String status, UUID ledgerEntryId) {}
+    record ReversalRequest(@NotBlank @Size(max = 500) String reason) {}
+    record ReversalResponse(UUID id, UUID paymentId, String reason, String status, UUID ledgerEntryId) {}
 
     private PaymentResponse toResponse(Payment p) {
         return new PaymentResponse(p.id(), p.settlementId(), p.accountId(), p.amount(),
@@ -76,5 +81,15 @@ public class PaymentController {
             "meta", Map.of("page", r.page(), "size", r.size(),
                 "totalElements", r.totalElements(), "totalPages", r.totalPages(),
                 "correlationId", MDC.get("correlationId")));
+    }
+
+    @PostMapping("/{id}/reversals")
+    @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    ReversalResponse reverse(@PathVariable UUID id, @Valid @RequestBody ReversalRequest r,
+                             @AuthenticationPrincipal Jwt jwt) {
+        var x = reverse.reverse(id, r.reason(), UUID.fromString(jwt.getSubject()),
+            MDC.get("correlationId"));
+        return new ReversalResponse(x.id(), x.paymentId(), x.reason(), x.status().name(), x.ledgerEntryId());
     }
 }

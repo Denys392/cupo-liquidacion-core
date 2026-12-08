@@ -50,4 +50,13 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Error> denied() { return error(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "No tiene permiso para esta operación."); }
+
+    @ExceptionHandler(PaymentNotReversibleException.class)
+    ResponseEntity<Error> notReversible() { return error(HttpStatus.CONFLICT, "PAYMENT_NOT_REVERSIBLE", "Solo se revierten pagos aplicados."); }
+
+    @ExceptionHandler(SettlementLockedException.class)
+    ResponseEntity<Error> locked() { return error(HttpStatus.CONFLICT, "SETTLEMENT_LOCKED", "La liquidación está cerrada o anulada: no admite cambios en sus pagos."); }
+
+    @ExceptionHandler(ReversalRejectedException.class)
+    ResponseEntity<Error> reversalRejected() { return error(HttpStatus.CONFLICT, "REVERSAL_REJECTED", "La cuenta rechazó la reversión."); }
 }

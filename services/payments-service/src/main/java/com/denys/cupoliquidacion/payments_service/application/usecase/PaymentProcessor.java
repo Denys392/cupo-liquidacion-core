@@ -29,7 +29,6 @@ public class PaymentProcessor {
         this.accounts = accounts; this.writer = writer;
     }
 
-    /** Idempotente: se puede llamar varias veces sobre el mismo pago. */
     public Payment process(UUID paymentId, String source, String corr) {
         var p = repo.findById(paymentId).orElseThrow(PaymentNotFoundException::new);
         if (p.status() != PaymentStatus.PENDIENTE) return p;
@@ -45,9 +44,13 @@ public class PaymentProcessor {
         try {
             movementId = accounts.credit(p.accountId(), p.amount(), p.id(), "payment-" + p.id());
         } catch (CreditRejectedException e) {
+            try {
+                settlements.reverse(p.settlementId(), p.id());
+            } catch (SettlementRejectedException ex) {
+                log.error("Pago {} rechazado por cuentas y no se pudo liberar la liquidación {}: revisar a mano",
+                    p.id(), p.settlementId());
+            }
             writer.reject(p, "La cuenta rechazó el abono: supera la deuda", source, corr);
-            log.error("Pago {} aplicado a la liquidación {} pero rechazado por cuentas: requiere compensación",
-                p.id(), p.settlementId());
             throw e;
         }
 

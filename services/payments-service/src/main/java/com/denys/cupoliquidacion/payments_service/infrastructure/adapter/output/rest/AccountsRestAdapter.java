@@ -3,6 +3,7 @@ package com.denys.cupoliquidacion.payments_service.infrastructure.adapter.output
 import com.denys.cupoliquidacion.payments_service.application.port.output.AccountsPort;
 import com.denys.cupoliquidacion.payments_service.domain.exception.AccountsUnavailableException;
 import com.denys.cupoliquidacion.payments_service.domain.exception.CreditRejectedException;
+import com.denys.cupoliquidacion.payments_service.domain.exception.ReversalRejectedException;
 import com.denys.cupoliquidacion.payments_service.infrastructure.security.ServiceTokenProvider;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.slf4j.MDC;
@@ -20,6 +21,7 @@ import java.util.UUID;
 public class AccountsRestAdapter implements AccountsPort {
     private final RestClient client;
     private final ServiceTokenProvider tokens;
+    record ReverseBody(BigDecimal amount, UUID sourceId, UUID originalMovementId) {}
 
     public AccountsRestAdapter(@Value("${services.accounts-url}") String url,
                                ServiceTokenProvider tokens) {
@@ -46,6 +48,25 @@ public class AccountsRestAdapter implements AccountsPort {
         } catch (HttpClientErrorException e) {
             int s = e.getStatusCode().value();
             if (s == 409 || s == 404) throw new CreditRejectedException();
+            throw new AccountsUnavailableException();
+        } catch (RestClientException e) {
+            throw new AccountsUnavailableException();
+        }
+    }
+
+    @Override
+    public UUID reverse(UUID accountId, BigDecimal amount, UUID reversalId,
+                        UUID originalMovementId, String key) {
+        try {
+            return client.post().uri("/api/accounts/{id}/reversals", accountId)
+                .header("Authorization", "Bearer " + tokens.token())
+                .header("Idempotency-Key", key)
+                .header("X-Correlation-ID", MDC.get("correlationId"))
+                .body(new ReverseBody(amount, reversalId, originalMovementId))
+                .retrieve().body(Result.class).movementId();
+        } catch (HttpClientErrorException e) {
+            int s = e.getStatusCode().value();
+            if (s == 409 || s == 404) throw new ReversalRejectedException();
             throw new AccountsUnavailableException();
         } catch (RestClientException e) {
             throw new AccountsUnavailableException();

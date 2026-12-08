@@ -10,4 +10,5 @@ public interface SettlementsPort {
     }
     Optional<Info> find(UUID settlementId);
     void apply(UUID settlementId, UUID paymentId, BigDecimal amount);
+    void reverse(UUID settlementId, UUID paymentId);
 }
