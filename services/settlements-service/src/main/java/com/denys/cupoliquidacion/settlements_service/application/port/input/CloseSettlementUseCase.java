@@ -1,0 +1,9 @@
+package com.denys.cupoliquidacion.settlements_service.application.port.input;
+
+import com.denys.cupoliquidacion.settlements_service.domain.model.Settlement;
+
+import java.util.UUID;
+
+public interface CloseSettlementUseCase {
+    Settlement close(UUID id, UUID actorId, String correlationId);
+}
