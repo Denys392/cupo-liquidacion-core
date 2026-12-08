@@ -69,4 +69,8 @@ public class AccountController {
     ResponseEntity<Void> duplicate() {
         return ResponseEntity.status(HttpStatus.CONFLICT).build();
     }
+
+    @GetMapping("/active-ids")
+    @PreAuthorize("hasRole('SERVICE')")
+    List<UUID> activeIds() { return service.activeIds(); }
 }

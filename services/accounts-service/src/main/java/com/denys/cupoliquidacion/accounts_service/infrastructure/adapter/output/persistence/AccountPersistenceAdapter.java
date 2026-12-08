@@ -59,4 +59,10 @@ public class AccountPersistenceAdapter implements AccountRepositoryPort {
                 rs.getObject("occurred_at", OffsetDateTime.class)))
             .list();
     }
+
+    @Override
+    public List<UUID> activeIds() {
+        return jdbc.sql("SELECT id FROM customer_accounts WHERE status = 'ACTIVE' ORDER BY customer_name")
+            .query(UUID.class).list();
+    }
 }

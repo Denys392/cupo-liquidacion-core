@@ -40,4 +40,6 @@ public class AccountService {
     public List<AccountRepositoryPort.LedgerEntryView> ledger(UUID id, int page, int size) {
         return accounts.ledger(id, page, size);
     }
+
+    public List<UUID> activeIds() { return accounts.activeIds(); }
 }

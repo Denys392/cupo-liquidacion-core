@@ -16,4 +16,5 @@ public interface AccountRepositoryPort {
     record LedgerEntryView(UUID id, String movementType, String direction, BigDecimal amount,
                            String sourceService, String sourceEntityType, UUID sourceEntityId,
                            OffsetDateTime occurredAt) {}
+    List<UUID> activeIds();
 }
