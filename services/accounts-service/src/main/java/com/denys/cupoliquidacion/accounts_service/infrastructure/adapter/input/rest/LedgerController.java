@@ -18,7 +18,7 @@ public class LedgerController {
     record EntryResponse(UUID id, String movementType, String direction, BigDecimal amount,
                          String sourceService, UUID sourceEntityId, Instant occurredAt) {}
 
-    @GetMapping("/{id}/ledger")
+    @GetMapping("/{id}/ledger/period")
     @PreAuthorize("hasRole('SERVICE')")
     List<EntryResponse> ledger(@PathVariable UUID id,
                                @RequestParam Instant from, @RequestParam Instant to) {
