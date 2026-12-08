@@ -10,6 +10,7 @@ import com.denys.cupoliquidacion.settlements_service.domain.model.SettlementItem
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -134,5 +135,36 @@ public class SettlementPersistenceAdapter implements SettlementRepositoryPort {
                 WHERE (?::uuid IS NULL OR account_id = ?::uuid)
                   AND (?::text IS NULL OR operational_status = ?::text)
                 """).params(accountId, accountId, st, st).query(Long.class).single();
+    }
+
+    @Override
+    public Optional<PaymentRecord> findPayment(UUID paymentId) {
+        return jdbc.sql("SELECT settlement_id, amount FROM settlement_payments WHERE payment_id = ?")
+            .param(paymentId)
+            .query((rs, n) -> new PaymentRecord(rs.getObject("settlement_id", UUID.class),
+                rs.getBigDecimal("amount")))
+            .optional();
+    }
+
+    @Override
+    public boolean registerPayment(UUID paymentId, UUID settlementId, BigDecimal amount) {
+        return jdbc.sql("""
+            INSERT INTO settlement_payments (payment_id, settlement_id, amount)
+            VALUES (?,?,?) ON CONFLICT (payment_id) DO NOTHING
+            """).params(paymentId, settlementId, amount).update() == 1;
+    }
+
+    @Override
+    public boolean applyPayment(UUID settlementId, BigDecimal amount) {
+        return jdbc.sql("""
+            UPDATE settlements
+            SET paid_amount = paid_amount + :amount,
+                outstanding_amount = outstanding_amount - :amount,
+                payment_status = CASE WHEN outstanding_amount - :amount <= 0
+                                      THEN 'PAGADA' ELSE 'PARCIAL' END
+            WHERE id = :id
+              AND operational_status IN ('ABIERTA','EN_REVISION')
+              AND outstanding_amount >= :amount
+            """).param("amount", amount).param("id", settlementId).update() == 1;
     }
 }

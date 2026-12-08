@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import java.nio.file.AccessDeniedException;
+import org.springframework.security.access.AccessDeniedException;
 
 @RestControllerAdvice
 public class RestExceptionHandler {
@@ -48,4 +48,10 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
     ResponseEntity<Error> denied() { return error(HttpStatus.FORBIDDEN, "ACCESS_DENIED", "No tiene permiso para esta operación."); }
+
+    @ExceptionHandler(PaymentExceedsBalanceException.class)
+    ResponseEntity<Error> exceeds() { return error(HttpStatus.CONFLICT, "AMOUNT_EXCEEDS_BALANCE", "El importe supera el saldo pendiente de la liquidación."); }
+
+    @ExceptionHandler(IdempotencyConflictException.class)
+    ResponseEntity<Error> idem() { return error(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Ese pago ya se aplicó con otros datos."); }
 }

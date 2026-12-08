@@ -30,12 +30,14 @@ public class SettlementController {
     private final AnnulSettlementUseCase annul;
     private final GetSettlementUseCase get;
     private final ListSettlementsUseCase list;
+    private final ApplyPaymentUseCase applyPayment;
 
     public SettlementController(GenerateSettlementUseCase generate, CloseSettlementUseCase close,
                                 AnnulSettlementUseCase annul, GetSettlementUseCase get,
-                                ListSettlementsUseCase list) {
+                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment) {
         this.generate = generate; this.close = close; this.annul = annul;
         this.get = get; this.list = list;
+        this.applyPayment = applyPayment;
     }
 
     record GenerateRequest(@NotNull UUID accountId, @NotNull LocalDate periodStart) {}
@@ -45,6 +47,8 @@ public class SettlementController {
                               String generationType, String operationalStatus, String paymentStatus,
                               BigDecimal grossAmount, BigDecimal adjustmentsAmount, BigDecimal netAmount,
                               BigDecimal paidAmount, BigDecimal outstandingAmount, List<ItemResponse> items) {}
+    record ApplyPaymentRequest(@NotNull UUID paymentId,
+                               @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal amount) {}
 
     private SettlementResponse toResponse(Settlement s) {
         return new SettlementResponse(s.id(), s.accountId(), s.periodStart(), s.periodEnd(),
@@ -95,5 +99,12 @@ public class SettlementController {
                              @AuthenticationPrincipal Jwt jwt) {
         return toResponse(annul.annul(id, r.reason(), UUID.fromString(jwt.getSubject()),
             MDC.get("correlationId")));
+    }
+
+
+    @PostMapping("/{id}/payments")
+    @PreAuthorize("hasRole('SERVICE')")
+    SettlementResponse applyPayment(@PathVariable UUID id, @Valid @RequestBody ApplyPaymentRequest r) {
+        return toResponse(applyPayment.apply(id, r.paymentId(), r.amount(), MDC.get("correlationId")));
     }
 }
