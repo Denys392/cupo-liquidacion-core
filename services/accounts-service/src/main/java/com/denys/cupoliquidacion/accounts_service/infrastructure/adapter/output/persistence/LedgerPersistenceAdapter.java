@@ -5,6 +5,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -51,5 +55,27 @@ public class LedgerPersistenceAdapter implements LedgerPort {
             SET outstanding_debt = outstanding_debt + ?, version = version + 1
             WHERE id = ?
             """).params(delta, e.accountId()).update();
+    }
+
+    @Override
+    public List<Movement> findByPeriod(UUID accountId, Instant from, Instant to) {
+        return jdbc.sql("""
+            SELECT id, movement_type, direction, amount, source_service,
+                   source_entity_id, occurred_at
+            FROM ledger_entries
+            WHERE account_id = ? AND occurred_at >= ? AND occurred_at < ?
+            ORDER BY occurred_at
+            """)
+            .params(accountId, OffsetDateTime.ofInstant(from, ZoneOffset.UTC),
+                OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+            .query((rs, n) -> new Movement(
+                rs.getObject("id", UUID.class),
+                rs.getString("movement_type"),
+                rs.getString("direction"),
+                rs.getBigDecimal("amount"),
+                rs.getString("source_service"),
+                rs.getObject("source_entity_id", UUID.class),
+                rs.getObject("occurred_at", OffsetDateTime.class).toInstant()))
+            .list();
     }
 }
