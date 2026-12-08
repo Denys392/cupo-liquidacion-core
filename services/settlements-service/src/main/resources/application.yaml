@@ -19,3 +19,8 @@ security:
 
 services:
   accounts-url: http://localhost:8082
+
+settlements:
+  auto:
+    cron: "0 10 0 * * MON"
+    backoff-millis: 2000

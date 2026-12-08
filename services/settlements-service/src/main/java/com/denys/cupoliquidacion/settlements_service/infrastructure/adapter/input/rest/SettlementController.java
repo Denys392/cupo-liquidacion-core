@@ -32,14 +32,16 @@ public class SettlementController {
     private final ListSettlementsUseCase list;
     private final ApplyPaymentUseCase applyPayment;
     private final ReversePaymentUseCase reversePayment;
+    private final GenerateBatchUseCase batch;
 
     public SettlementController(GenerateSettlementUseCase generate, CloseSettlementUseCase close,
                                 AnnulSettlementUseCase annul, GetSettlementUseCase get,
-                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment) {
+                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment, GenerateBatchUseCase batch) {
         this.generate = generate; this.close = close; this.annul = annul;
         this.get = get; this.list = list;
         this.applyPayment = applyPayment;
         this.reversePayment = reversePayment;
+        this.batch = batch;
     }
 
     record GenerateRequest(@NotNull UUID accountId, @NotNull LocalDate periodStart) {}
@@ -51,6 +53,7 @@ public class SettlementController {
                               BigDecimal paidAmount, BigDecimal outstandingAmount, List<ItemResponse> items) {}
     record ApplyPaymentRequest(@NotNull UUID paymentId,
                                @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal amount) {}
+    record BatchRequest(@NotNull LocalDate periodStart) {}
 
     private SettlementResponse toResponse(Settlement s) {
         return new SettlementResponse(s.id(), s.accountId(), s.periodStart(), s.periodEnd(),
@@ -114,5 +117,12 @@ public class SettlementController {
     @PreAuthorize("hasRole('SERVICE')")
     SettlementResponse reversePayment(@PathVariable UUID id, @PathVariable UUID paymentId) {
         return toResponse(reversePayment.reverse(id, paymentId, MDC.get("correlationId")));
+    }
+
+    @PostMapping("/batch")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    GenerateBatchUseCase.Summary batch(@Valid @RequestBody BatchRequest r, @AuthenticationPrincipal Jwt jwt) {
+        return batch.run(r.periodStart(), UUID.fromString(jwt.getSubject()),
+            GenerationType.MANUAL, MDC.get("correlationId"));
     }
 }

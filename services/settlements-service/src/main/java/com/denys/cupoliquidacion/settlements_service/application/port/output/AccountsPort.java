@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface AccountsPort {
     record Line(UUID ledgerEntryId, SourceType type, BigDecimal amount, UUID sourceId) {}
     List<Line> movements(UUID accountId, Instant from, Instant to);
+    List<UUID> activeAccountIds();
 }

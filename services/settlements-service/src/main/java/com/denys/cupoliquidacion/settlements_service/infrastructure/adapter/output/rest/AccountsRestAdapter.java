@@ -57,4 +57,17 @@ public class AccountsRestAdapter implements AccountsPort {
             throw new AccountsUnavailableException();
         }
     }
+
+    @Override
+    public List<UUID> activeAccountIds() {
+        try {
+            var ids = client.get().uri("/api/accounts/active-ids")
+                .header("Authorization", "Bearer " + tokens.token())
+                .header("X-Correlation-ID", MDC.get("correlationId"))
+                .retrieve().body(new ParameterizedTypeReference<List<UUID>>() {});
+            return ids == null ? List.of() : ids;
+        } catch (RestClientException e) {
+            throw new AccountsUnavailableException();
+        }
+    }
 }
