@@ -1,4 +1,4 @@
-package com.denys.cupoliquidacion.settlements_service.infrastructure.adapter.output.persistence;
+package com.denys.cupoliquidacion.settlements_service.infrastructure.adapter.output.rest;
 
 import com.denys.cupoliquidacion.settlements_service.application.port.output.AccountsPort;
 import com.denys.cupoliquidacion.settlements_service.domain.enums.SourceType;
@@ -42,7 +42,7 @@ public class AccountsRestAdapter implements AccountsPort {
     public List<Line> movements(UUID accountId, Instant from, Instant to) {
         try {
             var entries = client.get()
-                .uri("/api/accounts/{id}/ledger?from={from}&to={to}", accountId, from, to)
+                .uri("/api/accounts/{id}/ledger/period?from={from}&to={to}", accountId, from, to)
                 .header("Authorization", "Bearer " + tokens.token())
                 .header("X-Correlation-ID", MDC.get("correlationId"))
                 .retrieve().body(new ParameterizedTypeReference<List<Entry>>() {});
