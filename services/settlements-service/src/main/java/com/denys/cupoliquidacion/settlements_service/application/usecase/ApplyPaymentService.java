@@ -37,8 +37,9 @@ public class ApplyPaymentService implements ApplyPaymentUseCase {
         var previous = repo.findPayment(paymentId);
         if (previous.isPresent()) {
             var p = previous.get();
-            if (!p.settlementId().equals(id) || p.amount().compareTo(amount) != 0)
+            if (p.reversed() || !p.settlementId().equals(id) || p.amount().compareTo(amount) != 0) {
                 throw new IdempotencyConflictException();
+            }
             return s;
         }
 

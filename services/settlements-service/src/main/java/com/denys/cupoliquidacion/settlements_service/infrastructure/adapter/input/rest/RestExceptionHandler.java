@@ -54,4 +54,7 @@ public class RestExceptionHandler {
 
     @ExceptionHandler(IdempotencyConflictException.class)
     ResponseEntity<Error> idem() { return error(HttpStatus.CONFLICT, "IDEMPOTENCY_CONFLICT", "Ese pago ya se aplicó con otros datos."); }
+
+    @ExceptionHandler(AppliedPaymentNotFoundException.class)
+    ResponseEntity<Error> paymentNotApplied() { return error(HttpStatus.NOT_FOUND, "PAYMENT_NOT_APPLIED", "Ese pago no está aplicado a la liquidación."); }
 }

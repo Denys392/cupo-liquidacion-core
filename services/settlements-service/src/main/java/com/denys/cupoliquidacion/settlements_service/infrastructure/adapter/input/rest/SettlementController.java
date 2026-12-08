@@ -31,13 +31,15 @@ public class SettlementController {
     private final GetSettlementUseCase get;
     private final ListSettlementsUseCase list;
     private final ApplyPaymentUseCase applyPayment;
+    private final ReversePaymentUseCase reversePayment;
 
     public SettlementController(GenerateSettlementUseCase generate, CloseSettlementUseCase close,
                                 AnnulSettlementUseCase annul, GetSettlementUseCase get,
-                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment) {
+                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment) {
         this.generate = generate; this.close = close; this.annul = annul;
         this.get = get; this.list = list;
         this.applyPayment = applyPayment;
+        this.reversePayment = reversePayment;
     }
 
     record GenerateRequest(@NotNull UUID accountId, @NotNull LocalDate periodStart) {}
@@ -106,5 +108,11 @@ public class SettlementController {
     @PreAuthorize("hasRole('SERVICE')")
     SettlementResponse applyPayment(@PathVariable UUID id, @Valid @RequestBody ApplyPaymentRequest r) {
         return toResponse(applyPayment.apply(id, r.paymentId(), r.amount(), MDC.get("correlationId")));
+    }
+
+    @PostMapping("/{id}/payments/{paymentId}/reversal")
+    @PreAuthorize("hasRole('SERVICE')")
+    SettlementResponse reversePayment(@PathVariable UUID id, @PathVariable UUID paymentId) {
+        return toResponse(reversePayment.reverse(id, paymentId, MDC.get("correlationId")));
     }
 }

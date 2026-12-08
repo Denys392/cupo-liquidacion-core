@@ -138,15 +138,6 @@ public class SettlementPersistenceAdapter implements SettlementRepositoryPort {
     }
 
     @Override
-    public Optional<PaymentRecord> findPayment(UUID paymentId) {
-        return jdbc.sql("SELECT settlement_id, amount FROM settlement_payments WHERE payment_id = ?")
-            .param(paymentId)
-            .query((rs, n) -> new PaymentRecord(rs.getObject("settlement_id", UUID.class),
-                rs.getBigDecimal("amount")))
-            .optional();
-    }
-
-    @Override
     public boolean registerPayment(UUID paymentId, UUID settlementId, BigDecimal amount) {
         return jdbc.sql("""
             INSERT INTO settlement_payments (payment_id, settlement_id, amount)
@@ -165,6 +156,35 @@ public class SettlementPersistenceAdapter implements SettlementRepositoryPort {
             WHERE id = :id
               AND operational_status IN ('ABIERTA','EN_REVISION')
               AND outstanding_amount >= :amount
+            """).param("amount", amount).param("id", settlementId).update() == 1;
+    }
+
+    @Override
+    public Optional<PaymentRecord> findPayment(UUID paymentId) {
+        return jdbc.sql("""
+            SELECT settlement_id, amount, reversed_at IS NOT NULL AS reversed
+            FROM settlement_payments WHERE payment_id = ?
+            """).param(paymentId)
+            .query((rs, n) -> new PaymentRecord(rs.getObject("settlement_id", UUID.class),
+                rs.getBigDecimal("amount"), rs.getBoolean("reversed")))
+            .optional();
+    }
+
+    @Override
+    public boolean markPaymentReversed(UUID paymentId) {
+        return jdbc.sql("UPDATE settlement_payments SET reversed_at = now() WHERE payment_id = ? AND reversed_at IS NULL")
+            .param(paymentId).update() == 1;
+    }
+
+    @Override
+    public boolean releasePayment(UUID settlementId, BigDecimal amount) {
+        return jdbc.sql("""
+            UPDATE settlements
+            SET paid_amount = paid_amount - :amount,
+                outstanding_amount = outstanding_amount + :amount,
+                payment_status = CASE WHEN paid_amount - :amount <= 0
+                                      THEN 'PENDIENTE' ELSE 'PARCIAL' END
+            WHERE id = :id AND operational_status IN ('ABIERTA','EN_REVISION')
             """).param("amount", amount).param("id", settlementId).update() == 1;
     }
 }

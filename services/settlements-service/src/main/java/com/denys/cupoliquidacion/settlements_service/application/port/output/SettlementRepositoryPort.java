@@ -8,7 +8,7 @@ import java.time.LocalDate;
 import java.util.*;
 
 public interface SettlementRepositoryPort {
-    record PaymentRecord(UUID settlementId, BigDecimal amount) {}
+    record PaymentRecord(UUID settlementId, BigDecimal amount, boolean reversed) {}
 
     void lockAccount(UUID accountId);
     Optional<Settlement> findActive(UUID accountId, LocalDate start, LocalDate end);
@@ -22,4 +22,6 @@ public interface SettlementRepositoryPort {
     Optional<PaymentRecord> findPayment(UUID paymentId);
     boolean registerPayment(UUID paymentId, UUID settlementId, BigDecimal amount); // false si ya existía
     boolean applyPayment(UUID settlementId, BigDecimal amount);
+    boolean markPaymentReversed(UUID paymentId);
+    boolean releasePayment(UUID settlementId, BigDecimal amount);
 }
