@@ -1,0 +1,21 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: settlements-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/settlements_db
+    username: settlements
+    password: ${SETTLEMENTS_DB_PASSWORD:settlements_local}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+security:
+  jwt:
+    secret: ${JWT_SECRET:clave-solo-para-desarrollo-local-123456}
+
+services:
+  accounts-url: http://localhost:8082
