@@ -187,4 +187,20 @@ public class SettlementPersistenceAdapter implements SettlementRepositoryPort {
             WHERE id = :id AND operational_status IN ('ABIERTA','EN_REVISION')
             """).param("amount", amount).param("id", settlementId).update() == 1;
     }
+
+    @Override
+    public boolean submitReview(UUID id) {
+        return jdbc.sql("""
+            UPDATE settlements SET operational_status = 'EN_REVISION'
+            WHERE id = ? AND operational_status = 'ABIERTA'
+            """).params(id).update() == 1;
+    }
+
+    @Override
+    public boolean reopen(UUID id) {
+        return jdbc.sql("""
+            UPDATE settlements SET operational_status = 'ABIERTA', closed_by = NULL, closed_at = NULL
+            WHERE id = ? AND operational_status = 'CERRADA'
+            """).params(id).update() == 1;
+    }
 }

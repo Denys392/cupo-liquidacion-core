@@ -24,4 +24,6 @@ public interface SettlementRepositoryPort {
     boolean applyPayment(UUID settlementId, BigDecimal amount);
     boolean markPaymentReversed(UUID paymentId);
     boolean releasePayment(UUID settlementId, BigDecimal amount);
+    boolean submitReview(UUID id);
+    boolean reopen(UUID id);
 }

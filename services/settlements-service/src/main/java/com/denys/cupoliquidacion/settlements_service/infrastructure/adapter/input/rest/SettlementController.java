@@ -33,15 +33,19 @@ public class SettlementController {
     private final ApplyPaymentUseCase applyPayment;
     private final ReversePaymentUseCase reversePayment;
     private final GenerateBatchUseCase batch;
+    private final SubmitReviewUseCase submitReview;
+    private final ReopenSettlementUseCase reopen;
 
     public SettlementController(GenerateSettlementUseCase generate, CloseSettlementUseCase close,
                                 AnnulSettlementUseCase annul, GetSettlementUseCase get,
-                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment, GenerateBatchUseCase batch) {
+                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment, GenerateBatchUseCase batch, SubmitReviewUseCase submitReview, ReopenSettlementUseCase reopen) {
         this.generate = generate; this.close = close; this.annul = annul;
         this.get = get; this.list = list;
         this.applyPayment = applyPayment;
         this.reversePayment = reversePayment;
         this.batch = batch;
+        this.submitReview = submitReview;
+        this.reopen = reopen;
     }
 
     record GenerateRequest(@NotNull UUID accountId, @NotNull LocalDate periodStart) {}
@@ -54,6 +58,7 @@ public class SettlementController {
     record ApplyPaymentRequest(@NotNull UUID paymentId,
                                @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal amount) {}
     record BatchRequest(@NotNull LocalDate periodStart) {}
+    record ReopenRequest(@NotBlank String reason) {}
 
     private SettlementResponse toResponse(Settlement s) {
         return new SettlementResponse(s.id(), s.accountId(), s.periodStart(), s.periodEnd(),
@@ -124,5 +129,18 @@ public class SettlementController {
     GenerateBatchUseCase.Summary batch(@Valid @RequestBody BatchRequest r, @AuthenticationPrincipal Jwt jwt) {
         return batch.run(r.periodStart(), UUID.fromString(jwt.getSubject()),
             GenerationType.MANUAL, MDC.get("correlationId"));
+    }
+
+    @PostMapping("/{id}/submit-review")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
+    SettlementResponse submitReview(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        return toResponse(submitReview.submit(id, UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
+    }
+
+    @PostMapping("/{id}/reopen")
+    @PreAuthorize("hasRole('ADMIN')")
+    SettlementResponse reopen(@PathVariable UUID id, @Valid @RequestBody ReopenRequest r,
+                              @AuthenticationPrincipal Jwt jwt) {
+        return toResponse(reopen.reopen(id, r.reason(), UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
     }
 }
