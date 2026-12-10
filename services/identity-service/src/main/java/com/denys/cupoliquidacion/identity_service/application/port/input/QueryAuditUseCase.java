@@ -1,0 +1,6 @@
+package com.denys.cupoliquidacion.identity_service.application.port.input;
+
+import com.denys.cupoliquidacion.identity_service.domain.model.AuditFilter;
+import com.denys.cupoliquidacion.identity_service.domain.model.AuditPage;
+
+public interface QueryAuditUseCase { AuditPage query(AuditFilter f, int page, int size); }

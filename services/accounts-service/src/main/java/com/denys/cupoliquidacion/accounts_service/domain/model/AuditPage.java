@@ -1,0 +1,5 @@
+package com.denys.cupoliquidacion.accounts_service.domain.model;
+
+import java.util.List;
+
+public record AuditPage(List<AuditRecord> content, long total) {}
