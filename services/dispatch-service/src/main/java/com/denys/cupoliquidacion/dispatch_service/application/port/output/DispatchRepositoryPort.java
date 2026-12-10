@@ -18,4 +18,7 @@ public interface DispatchRepositoryPort {
     void markConfirmRequested(UUID id);
     void clearConfirmRequested(UUID id);
     List<UUID> findStuck(Duration olderThan);
+    void markCancelRequested(UUID id, String reason, UUID by);
+    void clearCancelRequested(UUID id);
+    void markCancelled(UUID id, UUID movementId);
 }

@@ -20,3 +20,5 @@ security:
 services:
   catalog-url: http://localhost:8083
   accounts-url: http://localhost:8082
+  settlements-url: http://localhost:8086
+  adjustments-url: http://localhost:8085

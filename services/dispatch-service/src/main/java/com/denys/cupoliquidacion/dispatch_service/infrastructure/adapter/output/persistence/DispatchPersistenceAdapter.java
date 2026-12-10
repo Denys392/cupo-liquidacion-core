@@ -127,5 +127,30 @@ public class DispatchPersistenceAdapter implements DispatchRepositoryPort {
             """).param(cutoff).query(UUID.class).list();
     }
 
+    @Override
+    public void markCancelRequested(UUID id, String reason, UUID by) {
+        jdbc.sql("""
+        UPDATE dispatches SET cancel_requested_at = COALESCE(cancel_requested_at, now()),
+               cancel_requested_by = COALESCE(cancel_requested_by, ?),
+               cancel_reason = COALESCE(cancel_reason, ?)
+        WHERE id = ? AND status = 'CONFIRMADO'
+        """).params(by, reason, id).update();
+    }
+
+    @Override
+    public void clearCancelRequested(UUID id) {
+        jdbc.sql("""
+        UPDATE dispatches SET cancel_requested_at = NULL, cancel_requested_by = NULL, cancel_reason = NULL
+        WHERE id = ? AND status = 'CONFIRMADO'
+        """).params(id).update();
+    }
+
+    @Override
+    public void markCancelled(UUID id, UUID movementId) {
+        jdbc.sql("""
+        UPDATE dispatches SET status = 'CANCELADO', cancellation_movement_id = ?, cancelled_at = now()
+        WHERE id = ? AND status = 'CONFIRMADO'
+        """).params(movementId, id).update();
+    }
 
 }

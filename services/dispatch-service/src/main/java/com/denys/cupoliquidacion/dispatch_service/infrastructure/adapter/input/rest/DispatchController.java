@@ -1,21 +1,11 @@
 package com.denys.cupoliquidacion.dispatch_service.infrastructure.adapter.input.rest;
 
-import com.denys.cupoliquidacion.dispatch_service.application.port.input.ConfirmDispatchUseCase;
-import com.denys.cupoliquidacion.dispatch_service.application.port.input.CreateDispatchUseCase;
-import com.denys.cupoliquidacion.dispatch_service.application.port.input.GetDispatchUseCase;
-import com.denys.cupoliquidacion.dispatch_service.application.port.input.ListDispatchesUseCase;
+import com.denys.cupoliquidacion.dispatch_service.application.port.input.*;
 import com.denys.cupoliquidacion.dispatch_service.domain.enums.DispatchStatus;
-import com.denys.cupoliquidacion.dispatch_service.domain.exception.AccountsUnavailableException;
-import com.denys.cupoliquidacion.dispatch_service.domain.exception.CreditRejectedException;
-import com.denys.cupoliquidacion.dispatch_service.domain.exception.DispatchNotFoundException;
-import com.denys.cupoliquidacion.dispatch_service.domain.exception.ProductUnavailableException;
+import com.denys.cupoliquidacion.dispatch_service.domain.exception.*;
 import com.denys.cupoliquidacion.dispatch_service.domain.model.Dispatch;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotEmpty;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.*;
 import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,15 +29,17 @@ public class DispatchController {
     private final GetDispatchUseCase get;
     private final ListDispatchesUseCase list;
     private final ConfirmDispatchUseCase confirm;
+    private final CancelDispatchUseCase cancel;
 
     public DispatchController(CreateDispatchUseCase create,
                               GetDispatchUseCase get,
                               ListDispatchesUseCase list,
-                              ConfirmDispatchUseCase confirm) {
+                              ConfirmDispatchUseCase confirm, CancelDispatchUseCase cancel) {
         this.create = create;
         this.get = get;
         this.list = list;
         this.confirm = confirm;
+        this.cancel = cancel;
     }
 
     record ItemRequest(@NotNull UUID productId, @NotNull @Positive BigDecimal quantity) {}
@@ -59,6 +51,7 @@ public class DispatchController {
                             String status, BigDecimal totalAmount, List<ItemResponse> items) {}
     record Meta(int page, int size, long totalElements, int totalPages, String correlationId) {}
     record PageResponse<T>(boolean success, List<T> data, Meta meta) {}
+    record CancelRequest(@NotBlank String reason) {}
 
     private DispatchResponse toResponse(Dispatch d) {
         return new DispatchResponse(
@@ -121,6 +114,19 @@ public class DispatchController {
     DispatchResponse confirm(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
         return toResponse(confirm.confirm(id, UUID.fromString(jwt.getSubject()),
             MDC.get("correlationId")));
+    }
+
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR')")
+    DispatchResponse cancel(@PathVariable UUID id, @Valid @RequestBody CancelRequest r,
+                            @AuthenticationPrincipal Jwt jwt) {
+        return toResponse(cancel.cancel(id, r.reason(), UUID.fromString(jwt.getSubject()),
+            MDC.get("correlationId")));
+    }
+
+    @ExceptionHandler(DispatchConflictException.class)
+    ResponseEntity<Map<String, String>> conflict(DispatchConflictException e) {
+        return ResponseEntity.status(409).body(Map.of("code", e.code(), "message", e.getMessage()));
     }
 
     @ExceptionHandler(DispatchNotFoundException.class)

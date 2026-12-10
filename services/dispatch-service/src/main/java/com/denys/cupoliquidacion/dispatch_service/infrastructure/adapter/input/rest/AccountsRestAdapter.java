@@ -2,6 +2,7 @@ package com.denys.cupoliquidacion.dispatch_service.infrastructure.adapter.input.
 import com.denys.cupoliquidacion.dispatch_service.application.port.output.AccountsPort;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.AccountsUnavailableException;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.CreditRejectedException;
+import com.denys.cupoliquidacion.dispatch_service.domain.exception.DispatchConflictException;
 import com.denys.cupoliquidacion.dispatch_service.infrastructure.security.ServiceTokenProvider;
 import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
@@ -30,6 +31,7 @@ public class AccountsRestAdapter implements AccountsPort {
 
     record Body(BigDecimal amount, UUID dispatchId) {}
     record Result(UUID movementId) {}
+    record CancelBody(BigDecimal amount, UUID sourceId, UUID originalMovementId) {}
 
     @Override
     public UUID charge(UUID accountId, BigDecimal amount, UUID dispatchId, String key) {
@@ -42,6 +44,26 @@ public class AccountsRestAdapter implements AccountsPort {
                 .retrieve().body(Result.class).movementId();
         } catch (HttpClientErrorException.Conflict e) {
             throw new CreditRejectedException();
+        } catch (RestClientException e) {
+            throw new AccountsUnavailableException();
+        }
+    }
+
+    @Override
+    public UUID cancel(UUID accountId, BigDecimal amount, UUID dispatchId, UUID originalId, String key) {
+        try {
+            return client.post().uri("/api/accounts/{id}/cancellations", accountId)
+                .header("Authorization", "Bearer " + serviceTokenProvider.token())
+                .header("Idempotency-Key", key)
+                .header("X-Correlation-ID", MDC.get("correlationId"))
+                .body(new CancelBody(amount, dispatchId, originalId))
+                .retrieve().body(Result.class).movementId();
+        } catch (HttpClientErrorException.Conflict e) {
+            String b = e.getResponseBodyAsString();
+            if (b.contains("EXCEEDS_DEBT"))
+                throw new DispatchConflictException("DEBT_ALREADY_PAID",
+                    "El cliente ya pagó parte de este despacho. Revierte esos pagos primero.");
+            throw new DispatchConflictException("NOT_CANCELLABLE", "Accounts no permite cancelar este cargo.");
         } catch (RestClientException e) {
             throw new AccountsUnavailableException();
         }

@@ -6,6 +6,7 @@ import com.denys.cupoliquidacion.dispatch_service.application.port.output.AuditP
 import com.denys.cupoliquidacion.dispatch_service.application.port.output.DispatchRepositoryPort;
 import com.denys.cupoliquidacion.dispatch_service.domain.enums.DispatchStatus;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.CreditRejectedException;
+import com.denys.cupoliquidacion.dispatch_service.domain.exception.DispatchConflictException;
 import com.denys.cupoliquidacion.dispatch_service.domain.exception.DispatchNotFoundException;
 import com.denys.cupoliquidacion.dispatch_service.domain.model.Dispatch;
 import org.springframework.stereotype.Service;
@@ -29,8 +30,10 @@ public class ConfirmDispatchService implements ConfirmDispatchUseCase {
     public Dispatch confirm(UUID id, UUID actorId, String correlationId) {
         Dispatch d = dispatches.findById(id).orElseThrow(DispatchNotFoundException::new);
         if (d.status() == DispatchStatus.CONFIRMADO) return d;
+        if (d.status() == DispatchStatus.CANCELADO)
+            throw new DispatchConflictException("DISPATCH_CANCELLED", "El despacho está cancelado.");
 
-        intents.markConfirmRequested(id);             // transacción corta
+        intents.markConfirmRequested(id);
 
         try {
             UUID movementId = accounts.charge(d.accountId(), d.total(), d.id(),
