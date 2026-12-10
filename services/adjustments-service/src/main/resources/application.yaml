@@ -7,7 +7,7 @@ spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/adjustments_db
     username: adjustments
-    password: ${DISPATCH_DB_PASSWORD:adjustments_local}
+    password: ${ADJUSTMENTS_DB_PASSWORD:adjustments_local}
   jpa:
     hibernate:
       ddl-auto: validate
