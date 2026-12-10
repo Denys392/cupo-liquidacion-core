@@ -1,7 +1,9 @@
 package com.denys.cupoliquidacion.accounts_service.infrastructure.adapter.output.persistence;
 
 import com.denys.cupoliquidacion.accounts_service.application.port.output.AccountRepositoryPort;
+import com.denys.cupoliquidacion.accounts_service.domain.model.AccountSummary;
 import com.denys.cupoliquidacion.accounts_service.domain.model.CustomerAccount;
+import com.denys.cupoliquidacion.accounts_service.domain.model.PageResult;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -64,5 +66,29 @@ public class AccountPersistenceAdapter implements AccountRepositoryPort {
     public List<UUID> activeIds() {
         return jdbc.sql("SELECT id FROM customer_accounts WHERE status = 'ACTIVE' ORDER BY customer_name")
             .query(UUID.class).list();
+    }
+
+    @Override
+    public PageResult<AccountSummary> findAllPaged(int page, int size) {
+        long total = jdbc.sql("SELECT count(*) FROM customer_accounts")
+            .query(Long.class)
+            .single();
+
+        int offset = page * size;
+        List<AccountSummary> content = jdbc.sql("""
+            SELECT id, status, customer_name
+            FROM customer_accounts
+            ORDER BY customer_name ASC, id ASC
+            LIMIT ? OFFSET ?
+            """)
+            .params(size, offset)
+            .query((rs, n) -> new AccountSummary(
+                rs.getObject("id", UUID.class).toString(),
+                rs.getString("status"),
+                rs.getString("customer_name")
+            ))
+            .list();
+
+        return new PageResult<>(content, page, size, total);
     }
 }

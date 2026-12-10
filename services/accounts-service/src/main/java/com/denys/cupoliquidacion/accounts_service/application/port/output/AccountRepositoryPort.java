@@ -1,6 +1,8 @@
 package com.denys.cupoliquidacion.accounts_service.application.port.output;
 
+import com.denys.cupoliquidacion.accounts_service.domain.model.AccountSummary;
 import com.denys.cupoliquidacion.accounts_service.domain.model.CustomerAccount;
+import com.denys.cupoliquidacion.accounts_service.domain.model.PageResult;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -17,4 +19,5 @@ public interface AccountRepositoryPort {
                            String sourceService, String sourceEntityType, UUID sourceEntityId,
                            OffsetDateTime occurredAt) {}
     List<UUID> activeIds();
+    PageResult<AccountSummary> findAllPaged(int page, int size);
 }

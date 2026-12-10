@@ -1,9 +1,12 @@
 package com.denys.cupoliquidacion.accounts_service.infrastructure.adapter.input.rest;
 
+import com.denys.cupoliquidacion.accounts_service.application.port.input.ListAccountsUseCase;
 import com.denys.cupoliquidacion.accounts_service.application.port.output.AccountRepositoryPort;
 import com.denys.cupoliquidacion.accounts_service.application.usecase.AccountService;
 import com.denys.cupoliquidacion.accounts_service.domain.exception.DuplicateAccountException;
+import com.denys.cupoliquidacion.accounts_service.domain.model.AccountSummary;
 import com.denys.cupoliquidacion.accounts_service.domain.model.CustomerAccount;
+import com.denys.cupoliquidacion.accounts_service.domain.model.PageResult;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.slf4j.MDC;
@@ -24,8 +27,11 @@ import java.util.UUID;
 @Validated
 public class AccountController {
     private final AccountService service;
+    private final ListAccountsUseCase listAccount;
 
-    public AccountController(AccountService service) { this.service = service; }
+    public AccountController(AccountService service, ListAccountsUseCase listAccount) { this.service = service;
+        this.listAccount = listAccount;
+    }
 
     record CreateAccountRequest(@NotBlank @Size(max = 150) String customerName,
                                 @NotBlank @Size(max = 20) String documentNumber,
@@ -73,4 +79,12 @@ public class AccountController {
     @GetMapping("/active-ids")
     @PreAuthorize("hasRole('SERVICE')")
     List<UUID> activeIds() { return service.activeIds(); }
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN','SUPERVISOR','OPERADOR')")
+    PageResult<AccountSummary> list(
+        @RequestParam(defaultValue = "0") @Min(0) int page,
+        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return listAccount.list(page, size);
+    }
 }
