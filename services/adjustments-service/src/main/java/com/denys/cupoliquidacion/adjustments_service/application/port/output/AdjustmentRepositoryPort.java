@@ -25,4 +25,5 @@ public interface AdjustmentRepositoryPort {
     List<UUID> findStuck(Duration olderThan);
     List<Adjustment> list(UUID dispatchId, AdjustmentStatus status, int page, int size);
     long count(UUID dispatchId, AdjustmentStatus status);
+    boolean hasActiveForDispatch(UUID dispatchId);
 }

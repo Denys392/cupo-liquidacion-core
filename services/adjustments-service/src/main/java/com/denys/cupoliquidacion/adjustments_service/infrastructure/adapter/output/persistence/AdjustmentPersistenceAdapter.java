@@ -183,4 +183,12 @@ public class AdjustmentPersistenceAdapter implements AdjustmentRepositoryPort {
                   AND (?::text IS NULL OR status = ?::text)
                 """).params(dispatchId, dispatchId, st, st).query(Long.class).single();
     }
+
+    @Override
+    public boolean hasActiveForDispatch(UUID dispatchId) {
+        return jdbc.sql("""
+        SELECT EXISTS (SELECT 1 FROM adjustment_requests
+                       WHERE dispatch_id = ? AND status IN ('PENDIENTE','APROBADA'))
+        """).param(dispatchId).query(Boolean.class).single();
+    }
 }

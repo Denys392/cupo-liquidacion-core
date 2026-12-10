@@ -1,6 +1,7 @@
 package com.denys.cupoliquidacion.adjustments_service.infrastructure.adapter.input.rest;
 
 import com.denys.cupoliquidacion.adjustments_service.application.port.input.*;
+import com.denys.cupoliquidacion.adjustments_service.application.usecase.DispatchAdjustmentsQueryService;
 import com.denys.cupoliquidacion.adjustments_service.domain.enums.AdjustmentStatus;
 import com.denys.cupoliquidacion.adjustments_service.domain.enums.AdjustmentType;
 import com.denys.cupoliquidacion.adjustments_service.domain.model.Adjustment;
@@ -29,12 +30,14 @@ public class AdjustmentController {
     private final RejectAdjustmentUseCase reject;
     private final GetAdjustmentUseCase get;
     private final ListAdjustmentsUseCase list;
+    private final DispatchAdjustmentsQueryService dispatchQuery;
 
     public AdjustmentController(CreateAdjustmentUseCase create, ApproveAdjustmentUseCase approve,
                                 RejectAdjustmentUseCase reject, GetAdjustmentUseCase get,
-                                ListAdjustmentsUseCase list) {
+                                ListAdjustmentsUseCase list, DispatchAdjustmentsQueryService dispatchQuery) {
         this.create = create; this.approve = approve; this.reject = reject;
         this.get = get; this.list = list;
+        this.dispatchQuery = dispatchQuery;
     }
 
     record ItemRequest(@NotNull UUID dispatchItemId,
@@ -48,6 +51,7 @@ public class AdjustmentController {
     record AdjustmentResponse(UUID id, UUID dispatchId, UUID accountId, String adjustmentType,
                               String reason, String status, BigDecimal totalAmount,
                               List<ItemResponse> items) {}
+    record ActiveResponse(boolean active) {}
 
     private AdjustmentResponse toResponse(Adjustment a) {
         return new AdjustmentResponse(a.id(), a.dispatchId(), a.accountId(), a.type().name(),
@@ -99,5 +103,11 @@ public class AdjustmentController {
     void reject(@PathVariable UUID id, @Valid @RequestBody DecisionRequest r,
                 @AuthenticationPrincipal Jwt jwt) {
         reject.reject(id, r.reason(), UUID.fromString(jwt.getSubject()), MDC.get("correlationId"));
+    }
+
+    @GetMapping("/internal/dispatch/{dispatchId}/active")
+    @PreAuthorize("hasRole('SERVICE')")
+    ActiveResponse active(@PathVariable UUID dispatchId) {
+        return new ActiveResponse(dispatchQuery.hasActive(dispatchId));
     }
 }
