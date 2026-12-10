@@ -1,6 +1,7 @@
 package com.denys.cupoliquidacion.settlements_service.infrastructure.adapter.input.rest;
 
 import com.denys.cupoliquidacion.settlements_service.application.port.input.*;
+import com.denys.cupoliquidacion.settlements_service.application.usecase.LedgerEntryQueryService;
 import com.denys.cupoliquidacion.settlements_service.domain.enums.GenerationType;
 import com.denys.cupoliquidacion.settlements_service.domain.enums.OperationalStatus;
 import com.denys.cupoliquidacion.settlements_service.domain.model.Settlement;
@@ -35,10 +36,11 @@ public class SettlementController {
     private final GenerateBatchUseCase batch;
     private final SubmitReviewUseCase submitReview;
     private final ReopenSettlementUseCase reopen;
+    private final LedgerEntryQueryService entries;
 
     public SettlementController(GenerateSettlementUseCase generate, CloseSettlementUseCase close,
                                 AnnulSettlementUseCase annul, GetSettlementUseCase get,
-                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment, GenerateBatchUseCase batch, SubmitReviewUseCase submitReview, ReopenSettlementUseCase reopen) {
+                                ListSettlementsUseCase list, ApplyPaymentUseCase applyPayment, ReversePaymentUseCase reversePayment, GenerateBatchUseCase batch, SubmitReviewUseCase submitReview, ReopenSettlementUseCase reopen, LedgerEntryQueryService entries) {
         this.generate = generate; this.close = close; this.annul = annul;
         this.get = get; this.list = list;
         this.applyPayment = applyPayment;
@@ -46,6 +48,7 @@ public class SettlementController {
         this.batch = batch;
         this.submitReview = submitReview;
         this.reopen = reopen;
+        this.entries = entries;
     }
 
     record GenerateRequest(@NotNull UUID accountId, @NotNull LocalDate periodStart) {}
@@ -59,6 +62,7 @@ public class SettlementController {
                                @NotNull @Positive @Digits(integer = 17, fraction = 2) BigDecimal amount) {}
     record BatchRequest(@NotNull LocalDate periodStart) {}
     record ReopenRequest(@NotBlank String reason) {}
+    record SettledResponse(boolean settled) {}
 
     private SettlementResponse toResponse(Settlement s) {
         return new SettlementResponse(s.id(), s.accountId(), s.periodStart(), s.periodEnd(),
@@ -142,5 +146,11 @@ public class SettlementController {
     SettlementResponse reopen(@PathVariable UUID id, @Valid @RequestBody ReopenRequest r,
                               @AuthenticationPrincipal Jwt jwt) {
         return toResponse(reopen.reopen(id, r.reason(), UUID.fromString(jwt.getSubject()), MDC.get("correlationId")));
+    }
+
+    @GetMapping("/internal/entries/{entryId}/settled")
+    @PreAuthorize("hasRole('SERVICE')")
+    SettledResponse settled(@PathVariable UUID entryId) {
+        return new SettledResponse(entries.isSettled(entryId));
     }
 }
