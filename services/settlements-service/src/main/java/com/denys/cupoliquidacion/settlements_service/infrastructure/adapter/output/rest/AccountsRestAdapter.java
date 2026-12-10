@@ -22,6 +22,7 @@ import java.util.UUID;
 public class AccountsRestAdapter implements AccountsPort {
     private static final String CARGO = "DISPATCH_CHARGE";
     private static final String AJUSTE = "ADJUSTMENT_CREDIT";
+    private static final String CANCEL = "DISPATCH_CANCELLATION";
 
     private final RestClient client;
     private final ServiceTokenProvider tokens;
@@ -48,7 +49,8 @@ public class AccountsRestAdapter implements AccountsPort {
                 .retrieve().body(new ParameterizedTypeReference<List<Entry>>() {});
             if (entries == null) return List.of();
             return entries.stream()
-                .filter(e -> CARGO.equals(e.movementType()) || AJUSTE.equals(e.movementType()))
+                .filter(e -> CARGO.equals(e.movementType()) || AJUSTE.equals(e.movementType())
+                    || CANCEL.equals(e.movementType()))
                 .map(e -> new Line(e.id(),
                     CARGO.equals(e.movementType()) ? SourceType.CARGO : SourceType.AJUSTE,
                     e.amount(), e.sourceEntityId()))
