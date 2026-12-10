@@ -106,4 +106,17 @@ public class LedgerPersistenceAdapter implements LedgerPort {
         WHERE id = ?
         """).params(e.amount(), e.accountId()).update();
     }
+
+    @Override
+    public void addCancellation(Entry e, String key, UUID originalMovementId) {
+        jdbc.sql("""
+        INSERT INTO ledger_entries (id, account_id, movement_type, direction, amount,
+            source_service, source_entity_type, source_entity_id, idempotency_key, original_movement_id)
+        VALUES (?, ?, 'DISPATCH_CANCELLATION', 'CREDIT', ?, 'dispatch-service', 'DispatchCancellation', ?, ?, ?)
+        """).params(e.id(), e.accountId(), e.amount(), e.sourceId(), key, originalMovementId).update();
+        jdbc.sql("""
+        UPDATE customer_accounts SET outstanding_debt = outstanding_debt - ?, version = version + 1
+        WHERE id = ?
+        """).params(e.amount(), e.accountId()).update();
+    }
 }

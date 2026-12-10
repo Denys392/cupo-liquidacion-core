@@ -20,4 +20,5 @@ public interface LedgerPort {
     List<Movement> findByPeriod(UUID accountId, Instant from, Instant to);
     Optional<Original> findOriginal(UUID movementId);
     void addReversal(Entry entry, String key, UUID originalMovementId);
+    void addCancellation(Entry entry, String key, UUID originalMovementId);
 }
